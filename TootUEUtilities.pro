@@ -43,6 +43,9 @@ HEADERS += \
     TShowAllQtIcons.h \
     TWin64Readme.h
 
+RESOURCES += \
+	res/TootRes.qrc
+
 
 
 

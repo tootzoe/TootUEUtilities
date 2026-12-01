@@ -32,6 +32,8 @@
 int main(int argc, char** argv)
 {
 
+    Q_INIT_RESOURCE(TootRes );
+
     QApplication app(argc, argv);
 
     qDebug() << " Built data: = " << TOOTBUILDDATE;

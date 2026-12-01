@@ -29,6 +29,7 @@
 
 QT_FORWARD_DECLARE_CLASS(QLabel)
 QT_FORWARD_DECLARE_CLASS(QLineEdit)
+QT_FORWARD_DECLARE_CLASS(TWin64Readme)
 
 class TMainWnd : public QWidget
 {
@@ -39,9 +40,9 @@ public:
 signals:
 
 
+    void uePrjFolderPathChged(const QString&);
 
-
-
+    void appendLogToTE(const QString&);
 
 public:
 
@@ -51,18 +52,39 @@ public slots:
     void onSaveImgae();
 
 
+    void appendLog(const QString& txt);
+
+private slots:
+    // win64
+    void genWin64Icon();
+    void genWin64Conf();
+    // mac
+    //android
+       void genAndroidIcon();
+    void genAndroidConf();
+    // ios
+
 private:
     void initData();
     void SetupUI();
 
 
+    bool isImgPathnameOK();
+    bool tootMkFolderPath(const QString &path);
 
+
+    QString uePrjNameFromFolder(const QString& folderPath);
 
 
     QString imgPathname;
+    QString uePrjName;
 
     QLineEdit *UEProjectFolderLE;
     QLabel *previewImgLb;
+
+
+    //
+    TWin64Readme* win64ReadmeWnd;
 
 };
 

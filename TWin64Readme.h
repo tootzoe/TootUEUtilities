@@ -27,13 +27,33 @@
 
 #include <QWidget>
 
+QT_FORWARD_DECLARE_CLASS(QLabel)
+QT_FORWARD_DECLARE_CLASS(QTextEdit)
+
 class TWin64Readme : public QWidget
 {
     Q_OBJECT
 public:
     explicit TWin64Readme(QWidget *parent = nullptr);
 
+    const QString& fetchRcFileContent();
+
 signals:
+    void logMsg(const QString&);
+
+public slots:
+    void updateRcFileContent(const QString& uePrjPath , const QString& prjName);
+
+private:
+    void initData();
+    void SetupUI();
+
+
+    QLabel* rcInfoLb;
+    QTextEdit* win64RcTE;
+
+    QString uePrjName;
+    QString rcFileContentFromEPIC;
 
 };
 
