@@ -296,47 +296,6 @@ void TMainWnd::onOpenImgae()
 
 }
 
-void TMainWnd::onSaveImgae()
-{
-
-    QFileInfo finfo(imgPathname);
-    if(!finfo.exists()) return;
-
-    QString savingFolder = QFileDialog::getExistingDirectory( this,tr("Choose a folder for saveing icon....") , finfo.absoluteFilePath()  );
-
-    qDebug() << savingFolder;
-
-
-    QStringList iconNameLs;
-    iconNameLs << "Icon1024.png"
-                  << "IPadIcon83.5@2x.png"
-                  << "IPadIcon76@2x.png"
-                  << "IPhoneIcon60@2x.png"
-                  ;
-    QList<quint16> imgSzLs;
-            imgSzLs << 1024
-                    << 167
-                    << 152
-                    << 120
-            ;
-
-
-    QImage img(imgPathname  );
-
-    if(!img.isNull()){
-        qDebug() << " yes, img.......";
-
-        QImage tmpImg = img.convertedTo(QImage::Format_RGB888);
-
-        for(int i = 0 ; i < iconNameLs.size() ; i ++){
-            qDebug() << "save to : " << savingFolder + iconNameLs.at(i) ;
-            tmpImg.scaled(imgSzLs.at(i),imgSzLs.at(i) , Qt::KeepAspectRatio, Qt::SmoothTransformation) .save(savingFolder + iconNameLs.at(i) , "png");
-        }
-
-    }
-
-}
-
 #pragma pack(push, 1)
 struct ICONDIR {
     uint16_t idReserved = 0; // Must be 0
@@ -475,6 +434,146 @@ void TMainWnd::genWin64Conf()
 
 void TMainWnd::genMacIcon()
 {
+
+    if(!isImgPathnameOK()){
+        return;
+       }
+
+        QString folder =  UEProjectFolderLE->text();
+        if(folder.isEmpty())  folder = qApp->applicationDirPath();
+        if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
+
+        QImage img(imgPathname  );
+
+        if(img.isNull()){
+            appendLog(  tr( "!! Image invalid.... : %1" ).arg(   imgPathname ) );
+            return;
+        }
+
+        quint16 maxIconSz = 1024;
+        QString tmpIconName = tr("MacIcon%1.png");
+
+        img =   img.scaled(maxIconSz,maxIconSz , Qt::KeepAspectRatio , Qt::SmoothTransformation);
+        QImage tmpImg = img.convertedTo(QImage::Format_RGBA8888);
+
+        QString tmpStr = QString(tmpIconName).arg(maxIconSz);
+        QFileInfo fi (tr("%1/Build/Mac/Resources/Assets.xcassets/AppIcon.appiconset/%2").arg(folder).arg(tmpStr) );
+        if(!tootMkFolderPath(fi .absolutePath())) {
+            return;
+        }
+
+        for( ; maxIconSz >= 16 ; maxIconSz /= 2 ){
+            tmpStr = QString(tmpIconName).arg(maxIconSz);
+            QFileInfo fi2 (tr("%1/%2").arg(fi.absolutePath()).arg(tmpStr));
+
+            appendLog(  tr( "....Save to : %1" ).arg(    fi2.absoluteFilePath() ) );
+            tmpImg.scaled(maxIconSz, maxIconSz , Qt::KeepAspectRatio , Qt::SmoothTransformation) .save(fi2.absoluteFilePath() , "png");
+        }
+
+
+
+        static const QString iconJson = R"(
+{
+  "images" : [
+    {
+      "size" : "16x16",
+      "idiom" : "mac",
+      "filename" : "MacIcon16.png",
+      "scale" : "1x"
+    },
+    {
+      "size" : "16x16",
+      "idiom" : "mac",
+      "filename" : "MacIcon32.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "32x32",
+      "idiom" : "mac",
+      "filename" : "MacIcon32.png",
+      "scale" : "1x"
+    },
+    {
+      "size" : "32x32",
+      "idiom" : "mac",
+      "filename" : "MacIcon64.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "128x128",
+      "idiom" : "mac",
+      "filename" : "MacIcon128.png",
+      "scale" : "1x"
+    },
+    {
+      "size" : "128x128",
+      "idiom" : "mac",
+      "filename" : "MacIcon256.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "256x256",
+      "idiom" : "mac",
+      "filename" : "MacIcon256.png",
+      "scale" : "1x"
+    },
+    {
+      "size" : "256x256",
+      "idiom" : "mac",
+      "filename" : "MacIcon512.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "512x512",
+      "idiom" : "mac",
+      "filename" : "MacIcon512.png",
+      "scale" : "1x"
+    },
+    {
+      "size" : "512x512",
+      "idiom" : "mac",
+      "filename" : "MacIcon1024.png",
+      "scale" : "2x"
+    }
+  ],
+  "info" : {
+    "version" : 1,
+    "author" : "xcode"
+  }
+}
+        )";
+
+        static const QString assetJson = R"(
+    {
+      "info" : {
+        "version" : 1,
+        "author" : "xcode"
+      }
+    }
+        )";
+
+             QFileInfo fi3 (tr("%1/Contents.json").arg(fi.absolutePath()) );
+
+            QFile f3(fi3.absoluteFilePath());
+            if(f3.open(QIODevice::WriteOnly)){
+              f3.write(iconJson.toUtf8());
+            }
+            appendLog(  tr( "....Save to : %1" ).arg(    fi3.absoluteFilePath() ) );
+
+            QDir dir(fi3.absolutePath());
+            dir.cdUp();
+             QFileInfo fi4 (tr("%1/Contents.json").arg(dir.absolutePath()) );
+            // qDebug() << fi4.absoluteFilePath();
+             QFile f4(fi4.absoluteFilePath());
+            if(f4.open(QIODevice::WriteOnly)){
+              f4.write(assetJson.toUtf8());
+            }
+            appendLog(  tr( "....Save to : %1" ).arg(    fi4.absoluteFilePath() ) );
+
+
+
+
+
 
 }
 

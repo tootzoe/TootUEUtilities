@@ -49,7 +49,6 @@ public:
 public slots:
 
     void onOpenImgae();
-    void onSaveImgae();
 
 
     void appendLog(const QString& txt);
