@@ -207,6 +207,14 @@ void TMainWnd::SetupUI()
      tr("Generate Config"));
     connect( iOSGenConfBtn , &QPushButton::clicked , [&](){genIOSConf();}  );
     vLO4->addWidget(iOSGenConfBtn);
+
+    QPushButton *copyIconsToUESrcFolderBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_BrowserReload),
+                                                 tr("Copy Icons to UEsrc"));
+    connect( copyIconsToUESrcFolderBtn , &QPushButton::clicked , [&](){ copyIOSIconsToUEsrcFolder();}  );
+    vLO4->addWidget(copyIconsToUESrcFolderBtn);
+
+
+
     //////////////////////
 
     QGroupBox* allGp = new QGroupBox(tr("All"));
@@ -244,6 +252,8 @@ void TMainWnd::SetupUI()
     setLayout(mainLO);
 
 }
+
+
 
 bool TMainWnd::isImgPathnameOK()
 {
@@ -648,7 +658,7 @@ void TMainWnd::genAndroidIcon()
 
     if(!img.isNull()){
          img =   img.scaled(imgSzLs.at(0),imgSzLs.at(0) , Qt::KeepAspectRatio , Qt::SmoothTransformation);
-        QImage tmpImg = img.convertedTo(QImage::Format_RGB888);
+        QImage tmpImg = img.convertedTo(QImage::Format_RGBA8888);
 
         for(int i = 0 ; i < iconNameLs.size() ; i ++){
            QFileInfo fi (tr("%1/Build/Android/res/%2/icon.png").arg(folder).arg(iconNameLs.at(i)));
@@ -748,7 +758,7 @@ void TMainWnd::genIOSIcon()
          return;
      }
      img =   img.scaled(imgSzLs.at(0),imgSzLs.at(0) , Qt::KeepAspectRatio , Qt::SmoothTransformation);
-     QImage tmpImg = img.convertedTo(QImage::Format_RGB888);
+     QImage tmpImg = img.convertedTo(QImage::Format_RGBA8888);
 
      QFileInfo fi (tr("%1/Build/IOS/Resources/Assets.xcassets/AppIcon.appiconset/%2").arg(folder).arg(iconNameLs.at(0)));
      if(!tootMkFolderPath(fi .absolutePath())) {
@@ -824,6 +834,46 @@ void TMainWnd::genIOSIcon()
           f4.write(assetJson.toUtf8());
         }
         appendLog(  tr( "....Save to : %1" ).arg(    fi4.absoluteFilePath() ) );
+
+
+}
+
+void TMainWnd::copyIOSIconsToUEsrcFolder()
+{
+    QFileInfo fi(tr("%1/UnrealEngine/Engine/Build/IOS/Resources/Assets.xcassets/AppIcon.appiconset/Icon1024.png").arg(QDir::homePath()));
+    if(!fi.exists()){
+        appendLog(  tr( "!!!!  %1 dosen't exist, abort...." ).arg(    fi.absoluteFilePath() ) );
+        return;
+    }
+
+    QString folder =  UEProjectFolderLE->text();
+    if(folder.isEmpty())  folder = qApp->applicationDirPath();
+    if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
+
+      QFileInfo fi2 (tr("%1/Build/IOS/Resources/Assets.xcassets/AppIcon.appiconset/Icon1024.png").arg(folder) );
+      if(!fi2.exists()){
+          appendLog(  tr( "!!!!  %1 dosen't exist, abort...." ).arg(    fi2.absoluteFilePath() ) );
+          return;
+      }
+
+
+       appendLog( "-----------========== Copy Icons to UE Installl Root Folder for iOS Platform ===========--------------" );
+
+
+      QStringList iconNameLs;
+      iconNameLs << "Icon1024.png"
+                 << "IPadIcon83.5@2x.png"
+                 << "IPadIcon76@2x.png"
+                 << "IPhoneIcon60@2x.png"
+                    ;
+
+    for(const QString& str : iconNameLs)
+    {
+        QString cmdStr = tr("cp -f %1/%2  %3/").arg(fi2.absolutePath()).arg(str) .arg(fi.absolutePath()) ;
+
+        appendLog(  tr( "Run cmd : %1 ...." ).arg(    cmdStr) );
+        system(cmdStr.toLocal8Bit().constData());
+    }
 
 
 }
