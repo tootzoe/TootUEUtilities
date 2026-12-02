@@ -54,15 +54,27 @@ public slots:
 
     void appendLog(const QString& txt);
 
+
+    // QWidget interface
+protected:
+    virtual void dragEnterEvent(QDragEnterEvent *event) override;
+        virtual void dropEvent(QDropEvent *event) override;
 private slots:
     // win64
     void genWin64Icon();
     void genWin64Conf();
     // mac
+     void genMacIcon();
+    void genMacConf();
     //android
        void genAndroidIcon();
     void genAndroidConf();
     // ios
+    void genIOSIcon();
+    void genIOSConf();
+    //all
+    void genIconForAllPlatforms();
+    void genConfForAllPlatforms();
 
 private:
     void initData();
@@ -85,6 +97,13 @@ private:
 
     //
     TWin64Readme* win64ReadmeWnd;
+
+    //
+    bool includingVR;
+
+
+
+
 
 };
 

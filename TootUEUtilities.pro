@@ -39,6 +39,7 @@ SOURCES += \
     main.cpp
 
 HEADERS += \
+    ConfFilesData.h \
     TMainWnd.h \
     TShowAllQtIcons.h \
     TWin64Readme.h

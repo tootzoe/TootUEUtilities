@@ -31,9 +31,14 @@
 
 #include <QtWidgets>
 
+//
+#include "ConfFilesData.h"
+
+
 
 TMainWnd::TMainWnd(QWidget *parent)
     : QWidget{parent}
+    ,includingVR(false)
 {
 
     initData();
@@ -48,6 +53,8 @@ TMainWnd::TMainWnd(QWidget *parent)
 
 void TMainWnd::initData()
 {
+
+    setAcceptDrops(true);
 
 }
 
@@ -97,7 +104,12 @@ void TMainWnd::SetupUI()
 
 
     QPushButton *openImgBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_FileIcon),tr("Choose Image"));
-    connect( openImgBtn , &QPushButton::clicked , this, &TMainWnd::onOpenImgae   );
+    connect( openImgBtn , &QPushButton::clicked , [&](){
+     imgPathname = QFileDialog::getOpenFileName(this,tr("Choose a 1024x1024pix image....") , QDir::homePath() + "/Pictures" , tr("Images (*.png *.jpg *.jpeg)") );
+
+         if(imgPathname.isEmpty()) return;
+        onOpenImgae();
+    }   );
 
     mainLO->addWidget(openImgBtn);
 
@@ -144,14 +156,14 @@ void TMainWnd::SetupUI()
     macGp->setLayout(vLO2);
     QPushButton *macSaveIconBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_DialogApplyButton),
                                                     tr("Generate Icon"));
-    connect( macSaveIconBtn , &QPushButton::clicked , [&](){} );
+    connect( macSaveIconBtn , &QPushButton::clicked , [&](){genMacIcon();} );
 
     vLO2->addWidget(macSaveIconBtn);
 
 
      QPushButton *macGenConfBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_FileLinkIcon),
      tr("Generate Config"));
-    connect( macGenConfBtn , &QPushButton::clicked , [&](){}  );
+    connect( macGenConfBtn , &QPushButton::clicked , [&](){genMacConf();}  );
 
     vLO2->addWidget(macGenConfBtn);
 
@@ -165,6 +177,7 @@ void TMainWnd::SetupUI()
 
     QCheckBox* includingVRCkb = new QCheckBox(tr("Including VR"));
     includingVRCkb->setChecked(true);
+    connect(includingVRCkb, &QCheckBox::toggled , [&](bool b){includingVR = b;});
     vLO3->addWidget(includingVRCkb);
 
     QPushButton *androidSaveIconBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_DialogApplyButton),
@@ -186,13 +199,13 @@ void TMainWnd::SetupUI()
     iOSGp->setLayout(vLO4);
     QPushButton *iOSSaveIconBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_DialogApplyButton),
                                                       tr("Generate Icon"));
-    connect( iOSSaveIconBtn , &QPushButton::clicked , [&](){} );
+    connect( iOSSaveIconBtn , &QPushButton::clicked , [&](){genIOSIcon();} );
 
     vLO4->addWidget(iOSSaveIconBtn);
 
          QPushButton *iOSGenConfBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_FileLinkIcon),
      tr("Generate Config"));
-    connect( iOSGenConfBtn , &QPushButton::clicked , [&](){}  );
+    connect( iOSGenConfBtn , &QPushButton::clicked , [&](){genIOSConf();}  );
     vLO4->addWidget(iOSGenConfBtn);
     //////////////////////
 
@@ -204,12 +217,12 @@ void TMainWnd::SetupUI()
 
     QPushButton *AllPlatformSaveIconBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_FileDialogListView),
     tr("Generate Icons for All Platforms"));
-    connect( AllPlatformSaveIconBtn , &QPushButton::clicked ,  [&](){} );
+    connect( AllPlatformSaveIconBtn , &QPushButton::clicked ,  [&](){genIconForAllPlatforms();} );
     vLO5->addWidget(AllPlatformSaveIconBtn);
 
      QPushButton *AllPlatformGenConfBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_FileLinkIcon),
     tr("Generate Config for All Platforms"));
-    connect( AllPlatformGenConfBtn , &QPushButton::clicked ,  [&](){}   );
+    connect( AllPlatformGenConfBtn , &QPushButton::clicked ,  [&](){genConfForAllPlatforms();}   );
     vLO5->addWidget(AllPlatformGenConfBtn);
 
     //
@@ -218,7 +231,7 @@ void TMainWnd::SetupUI()
     logTE->setReadOnly(true);
      connect(this, SIGNAL(appendLogToTE(QString)) ,  logTE, SLOT(append(QString)));
     hLOTE->addWidget(logTE);
-    QPushButton* cleanTELogBtn = new QPushButton(tr("Clean Log"));
+    QPushButton* cleanTELogBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_TrashIcon), tr("Clean Log"));
     connect(cleanTELogBtn, &QPushButton::clicked ,logTE, &QTextEdit::clear);
     hLOTE->addWidget(cleanTELogBtn);
     mainLO->addLayout(hLOTE);
@@ -274,11 +287,9 @@ QString  TMainWnd::uePrjNameFromFolder(const QString &folderPath)
 
 void TMainWnd::onOpenImgae()
 {
-    imgPathname = QFileDialog::getOpenFileName(this,tr("Choose a 1024x1024pix image....") , QDir::homePath() + "/Pictures" , tr("Images (*.png *.jpg *.jpeg)") );
 
-    if(imgPathname.isEmpty()) return;
-
-    previewImgLb->setPixmap(QPixmap::fromImage(QImage(imgPathname)));
+    QImage img(imgPathname);
+    previewImgLb->setPixmap(QPixmap::fromImage(img.scaledToHeight(256 , Qt::SmoothTransformation) ));
 
      appendLog(tr("Opend image from : %1").arg(imgPathname));
 
@@ -319,11 +330,8 @@ void TMainWnd::onSaveImgae()
 
         for(int i = 0 ; i < iconNameLs.size() ; i ++){
             qDebug() << "save to : " << savingFolder + iconNameLs.at(i) ;
-            tmpImg.scaled(imgSzLs.at(i),imgSzLs.at(i)) .save(savingFolder + iconNameLs.at(i) , "png");
+            tmpImg.scaled(imgSzLs.at(i),imgSzLs.at(i) , Qt::KeepAspectRatio, Qt::SmoothTransformation) .save(savingFolder + iconNameLs.at(i) , "png");
         }
-
-
-      //
 
     }
 
@@ -362,7 +370,7 @@ void TMainWnd::genWin64Icon()
     }
 
     QImage img(imgPathname);
-    img =   img.scaled(256,256);
+    img =   img.scaled(256,256 , Qt::KeepAspectRatio, Qt::SmoothTransformation);
     img = img.convertedTo(QImage::Format_RGBA8888);
 
 
@@ -434,30 +442,73 @@ void TMainWnd::genWin64Icon()
 
 void TMainWnd::genWin64Conf()
 {
+        QString folder =  UEProjectFolderLE->text();
+    if(folder.isEmpty())  folder = qApp->applicationDirPath();
+    if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
 
- //        QString folder =  UEProjectFolderLE->text();
- //    if(folder.isEmpty())  folder = qApp->applicationDirPath();
- //    if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
+     QFileInfo fi (tr("%1/Config/Windows/WindowsEngine.ini").arg(folder) );
+      if(!tootMkFolderPath(fi .absolutePath())) return;
 
- // QFileInfo fi (tr("%1/Source/%2/Resources/Windows/%2.rc").arg(folder).arg(uePrjName));
- //    QDir tmpDir ;
- //    if( tmpDir.mkpath(fi.absolutePath()) ){
- //        appendLog(tr("Make dir from path : %1  successful....").arg(fi.absolutePath()));
- //    }else{
- //        appendLog(tr("Make dir from path : %1  Error....").arg(fi.absolutePath()));
- //    }
+      QStringList confFileLs;
+      confFileLs << "WindowsEngine.ini"
+      << "WindowsGame.ini"
+      << "WindowsInput.ini"
+      << "WindowsScalability.ini"
+      ;
 
+       QStringList confFileContentLs;
+       confFileContentLs << ini_WindowsEngine << ini_WindowsGame << ini_WindowsInput << ini_WindowsScalability  ;
 
- //     QString fn = fi.absoluteFilePath();
+      for (int i = 0 ; i < confFileLs.size() ; i ++) {
+          QString fn = tr("%1/%2").arg(fi.absolutePath()).arg(confFileLs.at(i));
+         // qDebug() << fn;
 
+          QFile f(fn);
+          if(f.open(QIODevice::WriteOnly)){
+              f.write(confFileContentLs.at(i).toUtf8());
+              appendLog(tr("Generated   : %1  successful....").arg(fn));
+          }else{
+              appendLog(  tr(" !! Open %1  Error : %2").arg(fn).arg(f.errorString()) );
+          }
+      }
+}
 
- //    QFile f(fn);
- //    if(f.open(QIODevice::WriteOnly)){
+void TMainWnd::genMacIcon()
+{
 
- //        appendLog(tr("Generated   : %1  successful....").arg(fn));
- //    }else{
- //             appendLog(  tr(" !! Open %1  Error : %2").arg(fn).arg(f.errorString()) );
- //         }
+}
+
+void TMainWnd::genMacConf()
+{
+ QString folder =  UEProjectFolderLE->text();
+    if(folder.isEmpty())  folder = qApp->applicationDirPath();
+    if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
+
+     QFileInfo fi (tr("%1/Config/Mac/MacEngine.ini").arg(folder) );
+      if(!tootMkFolderPath(fi .absolutePath())) return;
+
+      QStringList confFileLs;
+      confFileLs << "MacEngine.ini"
+      << "MacGame.ini"
+      << "MacInput.ini"
+      << "MacScalability.ini"
+      ;
+
+       QStringList confFileContentLs;
+       confFileContentLs << ini_MacEngine << ini_MacGame << ini_MacInput << ini_MacScalability  ;
+
+      for (int i = 0 ; i < confFileLs.size() ; i ++) {
+          QString fn = tr("%1/%2").arg(fi.absolutePath()).arg(confFileLs.at(i));
+         // qDebug() << fn;
+
+          QFile f(fn);
+          if(f.open(QIODevice::WriteOnly)){
+              f.write(confFileContentLs.at(i).toUtf8());
+              appendLog(tr("Generated   : %1  successful....").arg(fn));
+          }else{
+              appendLog(  tr(" !! Open %1  Error : %2").arg(fn).arg(f.errorString()) );
+          }
+      }
 
 }
 
@@ -497,7 +548,7 @@ void TMainWnd::genAndroidIcon()
     QImage img(imgPathname  );
 
     if(!img.isNull()){
-         img =   img.scaled(imgSzLs.at(0),imgSzLs.at(0));
+         img =   img.scaled(imgSzLs.at(0),imgSzLs.at(0) , Qt::KeepAspectRatio , Qt::SmoothTransformation);
         QImage tmpImg = img.convertedTo(QImage::Format_RGB888);
 
         for(int i = 0 ; i < iconNameLs.size() ; i ++){
@@ -511,7 +562,7 @@ void TMainWnd::genAndroidIcon()
           }
 
             appendLog(  tr( "....Save to : %1" ).arg(    fi.absoluteFilePath() ) );
-            tmpImg.scaled(imgSzLs.at(i),imgSzLs.at(i)) .save(fi.absoluteFilePath() , "png");
+            tmpImg.scaled(imgSzLs.at(i),imgSzLs.at(i) , Qt::KeepAspectRatio , Qt::SmoothTransformation) .save(fi.absoluteFilePath() , "png");
         }
 
     }
@@ -537,11 +588,233 @@ void TMainWnd::genAndroidIcon()
 
 void TMainWnd::genAndroidConf()
 {
+ QString folder =  UEProjectFolderLE->text();
+    if(folder.isEmpty())  folder = qApp->applicationDirPath();
+    if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
 
+     QFileInfo fi (tr("%1/Config/Android/AndroidEngine.ini").arg(folder) );
+      if(!tootMkFolderPath(fi .absolutePath())) return;
+
+      QStringList confFileLs;
+      confFileLs << "AndroidEngine.ini"
+      << "AndroidGame.ini"
+      << "AndroidInput.ini"
+      << "AndroidScalability.ini"
+      ;
+
+       QStringList confFileContentLs;
+       confFileContentLs << ini_AndroidEngine << ini_AndroidGame << ini_AndroidInput << ini_AndroidScalability  ;
+
+      for (int i = 0 ; i < confFileLs.size() ; i ++) {
+          QString fn = tr("%1/%2").arg(fi.absolutePath()).arg(confFileLs.at(i));
+         // qDebug() << fn;
+
+          QFile f(fn);
+          if(f.open(QIODevice::WriteOnly)){
+              f.write(confFileContentLs.at(i).toUtf8());
+              appendLog(tr("Generated   : %1  successful....").arg(fn));
+          }else{
+              appendLog(  tr(" !! Open %1  Error : %2").arg(fn).arg(f.errorString()) );
+          }
+      }
+}
+
+void TMainWnd::genIOSIcon()
+{
+
+ if(!isImgPathnameOK()){
+     return;
+    }
+
+     QStringList iconNameLs;
+     iconNameLs << "Icon1024.png"
+                << "IPadIcon83.5@2x.png"
+                << "IPadIcon76@2x.png"
+                << "IPhoneIcon60@2x.png"
+                   ;
+     QList<quint16> imgSzLs;
+     imgSzLs << 1024
+             << 167
+             << 152
+             << 120
+                ;
+     QString folder =  UEProjectFolderLE->text();
+     if(folder.isEmpty())  folder = qApp->applicationDirPath();
+     if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
+
+     QImage img(imgPathname  );
+
+     if(img.isNull()){
+         appendLog(  tr( "!! Image invalid.... : %1" ).arg(   imgPathname ) );
+         return;
+     }
+     img =   img.scaled(imgSzLs.at(0),imgSzLs.at(0) , Qt::KeepAspectRatio , Qt::SmoothTransformation);
+     QImage tmpImg = img.convertedTo(QImage::Format_RGB888);
+
+     QFileInfo fi (tr("%1/Build/IOS/Resources/Assets.xcassets/AppIcon.appiconset/%2").arg(folder).arg(iconNameLs.at(0)));
+     if(!tootMkFolderPath(fi .absolutePath())) {
+         return;
+     }
+
+     for(int i = 0 ; i < iconNameLs.size() ; i ++){
+         QFileInfo fi2 (tr("%1/%2").arg(fi.absolutePath()).arg(iconNameLs.at(i)));
+
+         appendLog(  tr( "....Save to : %1" ).arg(    fi2.absoluteFilePath() ) );
+         tmpImg.scaled(imgSzLs.at(i),imgSzLs.at(i) , Qt::KeepAspectRatio , Qt::SmoothTransformation) .save(fi2.absoluteFilePath() , "png");
+     }
+
+
+    static const QString iconJson = R"(
+{
+  "images" : [
+    {
+      "size" : "60x60",
+      "idiom" : "iphone",
+      "filename" : "IPhoneIcon60@2x.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "76x76",
+      "idiom" : "ipad",
+      "filename" : "IPadIcon76@2x.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "83.5x83.5",
+      "idiom" : "ipad",
+      "filename" : "IPadIcon83.5@2x.png",
+      "scale" : "2x"
+    },
+    {
+      "size" : "1024x1024",
+      "idiom" : "ios-marketing",
+      "filename" : "Icon1024.png",
+      "scale" : "1x"
+    }
+  ],
+  "info" : {
+    "version" : 1,
+    "author" : "xcode"
+  }
+}
+    )";
+
+    static const QString assetJson = R"(
+{
+  "info" : {
+    "version" : 1,
+    "author" : "xcode"
+  }
+}
+    )";
+
+         QFileInfo fi3 (tr("%1/Contents.json").arg(fi.absolutePath()) );
+
+        QFile f3(fi3.absoluteFilePath());
+        if(f3.open(QIODevice::WriteOnly)){
+          f3.write(iconJson.toUtf8());
+        }
+        appendLog(  tr( "....Save to : %1" ).arg(    fi3.absoluteFilePath() ) );
+
+        QDir dir(fi3.absolutePath());
+        dir.cdUp();
+         QFileInfo fi4 (tr("%1/Contents.json").arg(dir.absolutePath()) );
+        // qDebug() << fi4.absoluteFilePath();
+         QFile f4(fi4.absoluteFilePath());
+        if(f4.open(QIODevice::WriteOnly)){
+          f4.write(assetJson.toUtf8());
+        }
+        appendLog(  tr( "....Save to : %1" ).arg(    fi4.absoluteFilePath() ) );
+
+
+}
+
+void TMainWnd::genIOSConf()
+{
+ QString folder =  UEProjectFolderLE->text();
+    if(folder.isEmpty())  folder = qApp->applicationDirPath();
+    if(uePrjName.isEmpty()) uePrjName = qApp->applicationName();
+
+     QFileInfo fi (tr("%1/Config/IOS/IOSEngine.ini").arg(folder) );
+      if(!tootMkFolderPath(fi .absolutePath())) return;
+
+      QStringList confFileLs;
+      confFileLs << "IOSEngine.ini"
+      << "IOSGame.ini"
+      << "IOSInput.ini"
+      << "IOSScalability.ini"
+      ;
+
+       QStringList confFileContentLs;
+       confFileContentLs << ini_IOSEngine << ini_IOSGame << ini_IOSInput << ini_IOSScalability  ;
+
+      for (int i = 0 ; i < confFileLs.size() ; i ++) {
+          QString fn = tr("%1/%2").arg(fi.absolutePath()).arg(confFileLs.at(i));
+         // qDebug() << fn;
+
+          QFile f(fn);
+          if(f.open(QIODevice::WriteOnly)){
+              f.write(confFileContentLs.at(i).toUtf8());
+              appendLog(tr("Generated   : %1  successful....").arg(fn));
+          }else{
+              appendLog(  tr(" !! Open %1  Error : %2").arg(fn).arg(f.errorString()) );
+          }
+      }
+
+}
+
+void TMainWnd::genIconForAllPlatforms()
+{
+     if(!isImgPathnameOK()){
+         return;
+        }
+    genWin64Icon();
+    genMacIcon();
+    genAndroidIcon();
+    genIOSIcon();
+}
+
+void TMainWnd::genConfForAllPlatforms()
+{
+    genWin64Conf();
+    genMacConf();
+    genAndroidConf();
+    genIOSConf();
+
+}
+
+
+void TMainWnd::dragEnterEvent(QDragEnterEvent *event)
+{
+   if( event->mimeData()->hasUrls() ){
+    event->acceptProposedAction();
+    }else{
+     event->ignore();
+    }
+
+}
+
+void TMainWnd::dropEvent(QDropEvent *event)
+{
+    if(event->mimeData()->hasUrls()){
+        for (const QUrl& u : event->mimeData()->urls()) {
+            if(u.isLocalFile()){
+             imgPathname = u.toLocalFile();
+              //qDebug() << imgPathname;
+              QTimer::singleShot(0,this, SLOT(onOpenImgae()));
+              break;
+            }
+        }
+
+    }
 }
 
 void TMainWnd::appendLog(const QString &txt)
 {
     emit appendLogToTE( tr("%1 >>:  %2").arg(QTime::currentTime().toString()).arg(  txt) );
 }
+
+
+
+
 
