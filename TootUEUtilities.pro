@@ -32,6 +32,11 @@ DEFINES += CURR_CONF_VER=\"$${TOOTCONFVER}\"
 
 QMAKE_LFLAGS += -s
 
+RC_ICONS = app_icon.ico
+# macOS
+# ICON = app_icon.icns
+
+
 SOURCES += \
     TMainWnd.cpp \
     TShowAllQtIcons.cpp \
