@@ -38,6 +38,7 @@ RC_ICONS = app_icon.ico
 
 
 SOURCES += \
+    TGenQtPrj.cpp \
     TMainWnd.cpp \
     TShowAllQtIcons.cpp \
     TWin64Readme.cpp \

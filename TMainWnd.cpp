@@ -72,18 +72,23 @@ void TMainWnd::SetupUI()
     mainLO->addWidget(showAllIconBtn);
 
 
-    QGridLayout* gridLO1 = new QGridLayout;
-      mainLO->addLayout(gridLO1);
+    QHBoxLayout *hLO0 = new QHBoxLayout;
+      mainLO->addLayout(hLO0);
 
-     UEProjectFolderLE = new QLineEdit;
-     UEProjectFolderLE->setReadOnly(true);
+     UEProjectFolderLE = new QLineEdit();
+
+     //UEProjectFolderLE->setReadOnly(true);
      connect(  UEProjectFolderLE  , &QLineEdit::textChanged , this, &TMainWnd::uePrjFolderPathChged);
 
-     gridLO1->addWidget(new QLabel(tr("UE Project : ") ) ,0,0 ,1,1 );
-     gridLO1->addWidget(UEProjectFolderLE ,0,1 ,1,1 );
+     hLO0->addWidget(new QLabel(tr("UE Project : ") )  );
+     hLO0->addWidget(UEProjectFolderLE  );
 
-
-
+#if 0
+    QTimer::singleShot(1000 , [&](){
+    UEProjectFolderLE->setText("");
+    uePrjName = uePrjNameFromFolder(UEProjectFolderLE->text());
+     });
+#endif
 
         QPushButton *chooseUEFolderBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_DirHomeIcon)
          , tr("Choose UE Project") );
@@ -99,7 +104,14 @@ void TMainWnd::SetupUI()
         UEProjectFolderLE->setText(p);
     }  );
 
-    gridLO1->addWidget(chooseUEFolderBtn ,0,2 ,1,1 );
+    hLO0->addWidget(chooseUEFolderBtn);
+    //
+
+    QPushButton *genQtPrjBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_DialogHelpButton)
+                                                     , tr("Gen Qt Prj") );
+    connect( genQtPrjBtn , &QPushButton::clicked , [&](){genQtPrj();    }  );
+
+    hLO0->addWidget(genQtPrjBtn);
 
 
 
@@ -931,6 +943,7 @@ void TMainWnd::genConfForAllPlatforms()
     genIOSConf();
 
 }
+
 
 
 void TMainWnd::dragEnterEvent(QDragEnterEvent *event)

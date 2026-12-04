@@ -74,6 +74,8 @@ private slots:
     //all
     void genIconForAllPlatforms();
     void genConfForAllPlatforms();
+    //
+    void genQtPrj();
 
 private:
     void initData();
