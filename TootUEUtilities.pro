@@ -20,8 +20,17 @@ QT += core widgets
 
 
 message($$QMAKESPEC)
+
+win32{
 message($$system(date /T))
 TOOTBDATE = '\\"$$system(date /T)\\"'
+}
+macx{
+message($$system(date -Iminutes))
+TOOTBDATE = '\\"$$system(date -Iminutes)\\"'
+}
+
+
 DEFINES += TOOTBUILDDATE=\"$${TOOTBDATE}\"
 #
 TOOTCONFVER ='\\"1.0.1\\"'
@@ -37,7 +46,7 @@ RC_ICONS = app_icon.ico
 }
 # macOS
 macx{
- ICON = app_icon.icns
+ICON = app_icon.icns
 }
 
 
