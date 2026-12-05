@@ -32,9 +32,13 @@ DEFINES += CURR_CONF_VER=\"$${TOOTCONFVER}\"
 
 QMAKE_LFLAGS += -s
 
+win32{
 RC_ICONS = app_icon.ico
+}
 # macOS
-# ICON = app_icon.icns
+macx{
+ ICON = app_icon.icns
+}
 
 
 SOURCES += \
