@@ -75,6 +75,8 @@ private slots:
     void genIconForAllPlatforms();
     void genConfForAllPlatforms();
     //
+    void genPrjSplashBmp();
+    //
     void genQtPrj();
 
 private:

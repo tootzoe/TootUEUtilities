@@ -27,7 +27,7 @@
 
 #define FI_TO_SRC_LS(BASEDIR , FILS , STRLS )    for(auto tmpFi : FILS){   STRLS << BASEDIR.relativeFilePath(tmpFi .absoluteFilePath());  }
 
-static void recursiveSubDir(const QDir &baseDir, const QString& dirPath, QStringList &cppSrcFilesLs , QStringList &cppHeaderFilesLs , QStringList &otherFilesLs);
+static void recursiveSubDir(const QDir &baseDir, const QString& dirPath, QStringList &cppSrcFilesLs , QStringList &cppHeaderFilesLs , QStringList &otherFilesLs, QStringList &incDirLs);
 static QString findPluginFolder(const QString& modulePathname);
 static void scanSubIncFolder(const QDir& baseDir, const QString &currDir, QString& rtnStr);
 
@@ -101,8 +101,11 @@ void TMainWnd::genQtPrj()
     QStringList cppSrcFilesLs;
     QStringList cppHeaderFilesLs;
     QStringList otherFilesLs;
+    QStringList incDirLs;
 
-     recursiveSubDir(dir0, sourceFolder, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs);
+    otherFilesLs.append(QString("../%1.uproject").arg(uePrjName));
+
+     recursiveSubDir(dir0, sourceFolder, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs , incDirLs);
 
      QStringList sourceModulesLS ;
      for(auto ss : otherFilesLs){
@@ -113,13 +116,13 @@ void TMainWnd::genQtPrj()
 
     //Config folder
     QString ConfigPath = QString("%1/../Config").arg(sourceFolder);
-     recursiveSubDir(dir0, ConfigPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs);
+     recursiveSubDir(dir0, ConfigPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs, incDirLs);
     // Plugins folder
     QString pluginsPath = QString("%1/../Plugins").arg(sourceFolder);
-    recursiveSubDir(dir0, pluginsPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs);
+    recursiveSubDir(dir0, pluginsPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs, incDirLs);
     // Platforms folder
     QString PlatformsPath = QString("%1/../Platforms").arg(sourceFolder);
-     recursiveSubDir(dir0, PlatformsPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs);
+     recursiveSubDir(dir0, PlatformsPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs, incDirLs);
 
     QStringList pluginModulesLS ;
      for(auto ss : otherFilesLs){
@@ -150,6 +153,7 @@ void TMainWnd::genQtPrj()
         UEModulesStr.append(QString("INCLUDEPATH += ../Intermediate/Build/Mac/UnrealEditor/Inc/%1/UHT\r\n" ).arg(mnInfo.baseName() ) );
         UEModulesStr.append("}\r\n" );
 
+         UEModulesStr.append(QString("INCLUDEPATH += %1\r\n" ).arg( dir0.relativeFilePath( mnInfo.absolutePath()  ) ) );
          scanSubIncFolder(dir0, mnInfo.absolutePath(),  UEModulesStr);
 
         UEModulesStr.append(QString("## Module %1 end \r\n\r\n").arg(mNum++));
@@ -176,6 +180,7 @@ void TMainWnd::genQtPrj()
         .arg(mnInfo.baseName() ) );
          UEPluginModulesStr.append("}\r\n" );
 
+         UEPluginModulesStr.append(QString("INCLUDEPATH += %1\r\n" ).arg( dir0.relativeFilePath( mnInfo.absolutePath()  ) ) );
         scanSubIncFolder(dir0, mnInfo.absolutePath(), UEPluginModulesStr);
 
         UEPluginModulesStr.append(QString("## Plugin Module %1 end \r\n\r\n").arg(mNum++));
@@ -219,7 +224,7 @@ void TMainWnd::genQtPrj()
          appendLog(tr("Qt Pro file generated successful : %1").arg(proFilepath));
 }
 
-static void recursiveSubDir(const QDir& baseDir, const QString& dirPath, QStringList& cppSrcFilesLs , QStringList& cppHeaderFilesLs , QStringList& otherFilesLs)
+static void recursiveSubDir(const QDir& baseDir, const QString& dirPath, QStringList& cppSrcFilesLs , QStringList& cppHeaderFilesLs , QStringList& otherFilesLs, QStringList& incDirLs  )
 {
     static const  QStringList ignoreDirLs = { "Binaries" , "DerivedDataCache" , "Intermediate" , "Content" , "Resources"};
     static const  QStringList cppFileExt = { "*.cpp"  };
@@ -240,7 +245,7 @@ static void recursiveSubDir(const QDir& baseDir, const QString& dirPath, QString
         if(ignoreDirLs.contains(ddir.baseName())) {
          continue;
           };
-         recursiveSubDir(baseDir,  ddir.absoluteFilePath(), cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs);
+         recursiveSubDir(baseDir,  ddir.absoluteFilePath(), cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs, incDirLs);
     }
 }
 
@@ -257,21 +262,18 @@ static QString findPluginFolder(const QString& modulePathname)
 
 }
 
+
 static void scanSubIncFolder(const QDir& baseDir, const QString& currDir, QString& rtnStr)
 {
-     static const QStringList incFolders = {"" , "Public" , "Private" , "Classes"};
-
-           for(auto tmpInc : incFolders){
-               QString incc =  baseDir.relativeFilePath(QString("%1/%2").arg(currDir).arg(tmpInc));
+    QDir subDirs(currDir);
+    for(const QFileInfo& dinfo : subDirs.entryInfoList(QDir::Dirs |  QDir::NoDotAndDotDot)){
+           const QString tmpDirPath = dinfo.absoluteFilePath();
+        QString incc =  baseDir.relativeFilePath( tmpDirPath);
             if(incc.endsWith("/")) incc.chop(1);
             rtnStr.append(QString("INCLUDEPATH += %1\r\n" ).arg( incc   ) );
 
-            if(tmpInc == QString("Public")){ //only scane one level sub folder, more levels sub folder need manually handle
-              QDir subDirs (QString("%1/%2").arg(currDir).arg(tmpInc));
-              for (auto sub : subDirs.entryList   (QDir::Dirs | QDir::NoDotAndDotDot )) {
-                 incc =  baseDir.relativeFilePath(QString("%1/%2").arg(incc).arg(sub));
-                 rtnStr.append(QString("INCLUDEPATH += %1\r\n" ).arg( incc   ) );
-              }
-            }
-        }
+             scanSubIncFolder(baseDir, tmpDirPath,  rtnStr);
+    }
+
 }
+

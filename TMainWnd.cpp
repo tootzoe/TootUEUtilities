@@ -85,7 +85,7 @@ void TMainWnd::SetupUI()
 
 #if 0
     QTimer::singleShot(1000 , [&](){
-    UEProjectFolderLE->setText("");
+    UEProjectFolderLE->setText(" ");
     uePrjName = uePrjNameFromFolder(UEProjectFolderLE->text());
      });
 #endif
@@ -244,6 +244,13 @@ void TMainWnd::SetupUI()
     tr("Generate Config for All Platforms"));
     connect( AllPlatformGenConfBtn , &QPushButton::clicked ,  [&](){genConfForAllPlatforms();}   );
     vLO5->addWidget(AllPlatformGenConfBtn);
+
+    QPushButton *genSplashBmpBtn = new QPushButton(qApp->style()->standardPixmap(QStyle::SP_DialogResetButton),
+                                                         tr("Generate Splash Bmp"));
+    connect( genSplashBmpBtn , &QPushButton::clicked ,  [&](){genPrjSplashBmp();}   );
+    vLO5->addWidget(genSplashBmpBtn);
+
+
 
     //
     QHBoxLayout* hLOTE = new QHBoxLayout;
@@ -942,6 +949,41 @@ void TMainWnd::genConfForAllPlatforms()
     genAndroidConf();
     genIOSConf();
 
+}
+
+void TMainWnd::genPrjSplashBmp()
+{
+    if(!isImgPathnameOK()){
+         return;
+        }
+
+    QFileInfo bmpFi (QString("%1/Content/Splash/EdSplash.bmp").arg(UEProjectFolderLE->text()) );
+    if(bmpFi.exists()) {
+        appendLog(tr(" Splash bmp exist....Generation Aborted.... %1").arg(bmpFi.absoluteFilePath()));
+        return;
+    }
+
+      QDir tmpDir ;
+      QString path  = bmpFi.absolutePath();
+    if( tmpDir.mkpath(path) ){
+        appendLog(tr("Make dir from path : %1  successful....").arg(path));
+
+    }else{
+        appendLog(tr("Make dir from path : %1  Error....").arg(path));
+    }
+
+    QImage img  (720, 400, QImage::Format_ARGB32_Premultiplied);
+
+    img.fill(Qt::black);
+
+    QImage iconImg(imgPathname);
+    iconImg.scaledToHeight(320, Qt::SmoothTransformation);
+
+    QPainter p(&img);
+    p.drawImage((720 - iconImg.width()) / 2, (400 - iconImg.height()) / 2 , iconImg);
+    img.save(bmpFi.absoluteFilePath() , "bmp");
+
+     appendLog(tr("Generate Splash Bmp image successful.... %1").arg(bmpFi.absoluteFilePath()));
 }
 
 
