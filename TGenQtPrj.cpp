@@ -49,7 +49,7 @@ CONFIG -= qt
 DEFINES += "WITH_EDITORONLY_DATA=1"
 
 ## this project only
-DEFINES += PLATFORM_ANDROID
+DEFINES += PLATFORM_ANDROID PLATFORM_IOS PLATFORM_DESKTOP
 ##
 
 # we should follow UE project struct to include files, start from prj.Build.cs folder

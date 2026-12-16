@@ -84,7 +84,7 @@ private:
     void SetupUI();
 
     void copyIOSIconsToUEsrcFolder();
-
+    void updUProjectPathname(const QString &path);
 
     bool isImgPathnameOK();
     bool tootMkFolderPath(const QString &path);

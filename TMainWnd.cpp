@@ -95,13 +95,7 @@ void TMainWnd::SetupUI()
     connect( chooseUEFolderBtn , &QPushButton::clicked , [&](){
     QString p = QFileDialog::getExistingDirectory(this,tr("Chooese UE Project folder...."));
     if(p.isEmpty()) return;
-        uePrjName = uePrjNameFromFolder(p);
-
-        //qDebug() << uePrjName;
-         appendLog("-------------======================--------------------");
-        appendLog(tr("UE Project folder : %1").arg(p));
-        appendLog(tr("UE Project name   : %1").arg(uePrjName));
-        UEProjectFolderLE->setText(p);
+        updUProjectPathname(p);
     }  );
 
     hLO0->addWidget(chooseUEFolderBtn);
@@ -897,6 +891,18 @@ void TMainWnd::copyIOSIconsToUEsrcFolder()
 
 }
 
+void TMainWnd::updUProjectPathname(const QString &p )
+{
+qDebug() << p;
+            uePrjName = uePrjNameFromFolder(p);
+
+        //
+         appendLog("-------------======================--------------------");
+        appendLog(tr("UE Project folder : %1").arg(p));
+        appendLog(tr("UE Project name   : %1").arg(uePrjName));
+        UEProjectFolderLE->setText(p);
+}
+
 void TMainWnd::genIOSConf()
 {
  QString folder =  UEProjectFolderLE->text();
@@ -1003,10 +1009,19 @@ void TMainWnd::dropEvent(QDropEvent *event)
     if(event->mimeData()->hasUrls()){
         for (const QUrl& u : event->mimeData()->urls()) {
             if(u.isLocalFile()){
-             imgPathname = u.toLocalFile();
+            const QString pathname = u.toLocalFile();
+            if(pathname.toLower().endsWith(   QString(".uproject")) ){
+            QFileInfo f(pathname);
+            updUProjectPathname( f.absolutePath());
+            }else if(pathname.toLower().endsWith(QString(".jpg")) ||
+            pathname.toLower().endsWith(QString(".bmp")) ||
+            pathname.toLower().endsWith(QString(".png"))
+            ){
+             imgPathname = pathname;
               //qDebug() << imgPathname;
               QTimer::singleShot(0,this, SLOT(onOpenImgae()));
               break;
+              }
             }
         }
 
