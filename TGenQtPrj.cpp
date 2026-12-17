@@ -28,6 +28,7 @@
 #define FI_TO_SRC_LS(BASEDIR , FILS , STRLS )    for(auto tmpFi : FILS){   STRLS << BASEDIR.relativeFilePath(tmpFi .absoluteFilePath());  }
 
 static void recursiveSubDir(const QDir &baseDir, const QString& dirPath, QStringList &cppSrcFilesLs , QStringList &cppHeaderFilesLs , QStringList &otherFilesLs, QStringList &incDirLs);
+static void scanPythonFiles(const QDir& baseDir, const QString& dirPath,    QStringList& otherFilesLs  );
 static QString findPluginFolder(const QString& modulePathname);
 static void scanSubIncFolder(const QDir& baseDir, const QString &currDir, QString& rtnStr);
 
@@ -123,6 +124,12 @@ void TMainWnd::genQtPrj()
     // Platforms folder
     QString PlatformsPath = QString("%1/../Platforms").arg(sourceFolder);
      recursiveSubDir(dir0, PlatformsPath, cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs, incDirLs);
+     // Content/Python folder
+     QString pythonPath = QString("%1/../Content/Python").arg(sourceFolder);
+     scanPythonFiles(dir0, pythonPath,  otherFilesLs );
+
+
+
 
     QStringList pluginModulesLS ;
      for(auto ss : otherFilesLs){
@@ -248,6 +255,18 @@ static void recursiveSubDir(const QDir& baseDir, const QString& dirPath, QString
          recursiveSubDir(baseDir,  ddir.absoluteFilePath(), cppSrcFilesLs , cppHeaderFilesLs , otherFilesLs, incDirLs);
     }
 }
+
+
+static void scanPythonFiles(const QDir& baseDir, const QString& dirPath,    QStringList& otherFilesLs  )
+{
+    static const  QStringList pyFileExt = { "*.py"  };
+
+    QDir tmpDir(dirPath);
+    QFileInfoList currFiles = tmpDir.entryInfoList(pyFileExt  , QDir::Files);
+     FI_TO_SRC_LS(baseDir ,currFiles, otherFilesLs);
+
+}
+
 
 
 static QString findPluginFolder(const QString& modulePathname)
